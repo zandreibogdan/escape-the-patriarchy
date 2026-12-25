@@ -7,6 +7,10 @@ After unlocking the exit, stand near a bottle and press E to tip it over. The sp
 
 ## Development
 
+Play online at https://zandreibogdan.github.io/escape-the-patriarchy/.
+Pushes to `master` run the offline simulation tests, rebuild the standalone game,
+and deploy it to GitHub Pages. No manual `gh-pages` branch update is needed.
+
 Use Node 24. Run npm ci and npm run dev for the Phaser 3 / Arcade / Vite entry point.
 Run npm run typecheck, npm run lint, npm test and npm run build.
 Run npm run test:e2e with Google Chrome installed. Playwright starts a local Vite server on port 5187. To test dist after building, set TEST_PRODUCTION=1 in the environment first. Run npm run dev for local development.
@@ -39,4 +43,3 @@ After the first pickup, occasional lead attacks aim ahead of actual movement, wi
 
 ## Mobile play and visibility
 Open Play.html or run npm run dev. Touch devices use a draggable eight-way stick and separate Dash, NO!, Pause, Sound and contextual Tip buttons. Tap the board to resume or retry. Landscape gives the largest view of this wide room. In portrait the complete room stays visible above the controls. Both spill bottles appear when the third item opens the exit. Look for a gold arrow and press E or tap Tip nearby. The blue pool slows pursuit for up to 12 seconds. Keyboard controls and warning timings are unchanged.
-
