@@ -1,12 +1,13 @@
 import {level} from './config'
 import type {Sheet} from './atlas'
 import {paint,plum,cream} from './paint'
+export type SceneryLayer={depth:number,top:number,canvas:HTMLCanvasElement}
 export function backdrop(sheet:Sheet){
  const canvas=document.createElement('canvas')
- canvas.width=1440;canvas.height=672
+ canvas.width=1440;canvas.height=624
  const ctx=canvas.getContext('2d')!
- ctx.scale(3,672/208)
- const {box,sprite}=paint(ctx,sheet)
+ ctx.scale(3,3)
+ const {box}=paint(ctx,sheet)
  const cells=level.map.layers[0].data
  for(let j=0;j<20;j++)for(let i=0;i<40;i++){
    const x=i*12,y=j*11
@@ -20,6 +21,20 @@ export function backdrop(sheet:Sheet){
    glow.addColorStop(0,'#ffffcb00');glow.addColorStop(.48,'#fffec2d0');glow.addColorStop(1,'#ffffcb00')
    ctx.fillStyle=glow;ctx.fillRect(0,0,5,20);ctx.fillRect(7,0,1.3,20);ctx.restore()
  }
+ // A cached strip per depth keeps the solid props fully opaque.
+ const strips=new Map<number,SceneryLayer>()
+ function layer(depth:number){
+   let strip=strips.get(depth)
+   if(!strip){
+     const surface=document.createElement('canvas')
+     surface.width=1440;surface.height=216
+     strip={depth,top:depth-64,canvas:surface}
+     strips.set(depth,strip)
+   }
+   const context=strip.canvas.getContext('2d')!
+   context.setTransform(3,0,0,3,0,-strip.top*3)
+   return paint(context,sheet)
+ }
  // Draw countertop blocks directly from the collision tiles.
  for(let j=0;j<13;j++){
    let i=0
@@ -28,6 +43,7 @@ export function backdrop(sheet:Sheet){
      const begin=i
      while(i<30&&cells[j*30+i])i++
      const x=begin*16,y=j*16,w=(i-begin)*16
+     const {box,sprite}=layer(y+16)
      box(x,y+3,w,16,'#9b53535c')
      if(w===16&&(cells[(j-1)*30+begin]||cells[(j+1)*30+begin])){
        box(x,y-1,16,17,plum);box(x+1,y,14,15.4,'#1c8577')
@@ -41,23 +57,29 @@ export function backdrop(sheet:Sheet){
      }
    }
  }
- for(const x of [62,240,405])sprite('window',x,20,47,24)
- sprite('fridge',11,51,24,44)
- for(const [i,j] of [[3,2],[10,4],[19,6],[7,8],[18,10]])sprite('sink',i*16+16,j*16+16,32,24)
- for(const [i,j] of [[7,2],[16,2],[25,2],[1,4],[12,6],[6,8],[25,8],[10,10],[16,12],[23,12]])sprite('oven',i*16+8,j*16+16,16,18)
- sprite('stove',288,48,30,31)
- sprite('stove',80,208,30,30)
- sprite('mixer',361,65,21)
- sprite('pans',310,21,28)
- sprite('vine',352,29,20)
- sprite('clock',431,41,12)
+ // The cabinet base is the depth anchor, even when a prop sits far above it.
+ const place=(name:string,x:number,bottom:number,width:number,height?:number,depth=bottom)=>{
+   layer(depth).sprite(name,x,bottom,width,height)
+ }
+ for(const x of [62,240,405])place('window',x,20,47,24)
+ place('fridge',120,94,20,36,97)
+ for(const [i,j] of [[3,2],[10,4],[19,6],[7,8],[18,10]])place('sink',i*16+16,j*16+16,32,24)
+ for(const [i,j] of [[7,2],[16,2],[25,2],[1,4],[12,6],[6,8],[25,8],[10,10],[16,12],[23,12]])place('oven',i*16+8,j*16+16,16,18)
+ place('stove',288,48,30,31)
+ place('stove',80,208,30,30)
+ place('mixer',361,65,21,undefined,80)
+ place('pans',310,21,28)
+ place('vine',352,29,20)
+ place('clock',431,41,12)
  const props:[string,number,number,number][]=[
-   ['flowers',101,32,14],['jar',162,32,9],['jar',174,32,7],['bread',196,32,18],
+   ['flowers',101,32,14],['jar',166,32,9],['bread',196,32,18],
    ['jar',315,32,9],['dishes',199,64,15],['plant',217,65,12],['dishes',389,64,13],
    ['jar',294,96,10],['plant',359,96,12],['toast',156,128,14],['jar',344,128,10],
    ['plant',393,128,10],['apples',63,160,17],['flowers',87,160,15],['salt',329,160,11],
    ['pot',108,192,17],['plant',167,192,11],['jar',319,192,10],['cake',363,192,18],['jar',434,192,9]
  ]
- for(const [name,x,y,width] of props)sprite(name,x,y,width)
- return canvas
+ for(const [name,x,y,width] of props)place(name,x,y,width,undefined,y+16)
+ return {floor:canvas,layers:[...strips.values()].sort((a,b)=>a.depth-b.depth)}
 }
+
+

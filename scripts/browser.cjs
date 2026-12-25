@@ -28,6 +28,14 @@ async function check(){
    assert.deepEqual(errors,[])
    assert.equal((await state()).state,'playing')
    await shot('Kitchen')
+   // A stationary target beyond a counter makes the airborne flight visible.
+   await page.keyboard.down('ArrowUp');await frame(355);await page.keyboard.up('ArrowUp')
+   await frame(1535);await shot('Hand-Windup')
+   await frame(125);await shot('Hand-Release')
+   await frame(1385);await shot('Projectile-Over-Counter')
+   await frame(750);await shot('Socks-Windup')
+   await frame(450);await shot('Socks-Flight')
+   await key('r');await frame(9)
    await page.keyboard.down('ArrowLeft')
    await key('Space');await frame(500)
    await page.keyboard.up('ArrowLeft')
@@ -40,7 +48,9 @@ async function check(){
    assert.equal((await state()).state,'defeat')
    await shot('Defeat')
    await key('r');await frame(9)
-   assert.deepEqual(await state(),{state:'playing',x:'40',y:'120',hp:'3',count:'0'})
+   const initial={state:'playing',x:'40',y:'120',hp:'3',count:'0',enemyPhase:'seated',enemyX:'248',enemyY:'120',spills:'0',dialogue:'',attack:''}
+   assert.deepEqual(await state(),initial)
+   let rose=false,pursued=false,lead=false,burst=false
    for(const [x,y] of route){
      const pos=await state()
      const dx=x-pos.x,dy=y-pos.y
@@ -48,12 +58,23 @@ async function check(){
      await page.keyboard.down(keyName)
      await frame(Math.round(Math.max(Math.abs(dx),Math.abs(dy))/.75)*1000/120)
      await page.keyboard.up(keyName)
+     const current=await state()
+     if(current.attack==='AIMING AHEAD'&&!lead){lead=true;await shot('Lead-Attack')}
+     if(current.attack.startsWith('DOUBLE THROW')&&!burst){burst=true;await shot('Burst-Attack')}
+     if(x===40&&y===24){assert.ok(current.dialogue.length>0);await shot('Collectible-Dialogue')}
+     if(x===424&&y===120&&current.count==='3'){
+       await key('e');await frame(9);assert.equal((await state()).spills,'1');await shot('Spill-Trap')
+     }
+     if(current.enemyPhase==='rising'&&!rose){rose=true;await shot('Husband-Rising')}
+     if(current.enemyPhase==='chasing'&&!pursued&&Math.hypot(+current.enemyX-248,+current.enemyY-120)>40){pursued=true;await shot('Husband-Pursuit')}
    }
+   assert.ok(rose&&pursued)
+   assert.ok(lead&&burst)
    assert.equal((await state()).state,'victory')
    assert.equal((await state()).count,'3')
    await shot('Victory')
    await page.mouse.click(480,270);await frame(17)
-   assert.deepEqual(await state(),{state:'playing',x:'40',y:'120',hp:'3',count:'0'})
+   assert.deepEqual(await state(),initial)
    assert.deepEqual(errors,[])
    console.log('Chrome passed: startup, dash into wall, NO, defeat, reset, keyboard escape, click reset')
  }finally{await browser.close()}

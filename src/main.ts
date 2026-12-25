@@ -1,11 +1,19 @@
+/// <reference types="vite/client" />
 import Phaser from 'phaser'
 import { controller } from './game/controller'
 import { level } from './game/config'
+import type {AudioAssets} from './game/audio'
+const audioFiles=import.meta.glob<string>('./assets/audio/*.wav',{eager:true,query:'?url',import:'default'})
+const audioAssets:AudioAssets={music:audioFiles['./assets/audio/music.wav'],hero:audioFiles['./assets/audio/hero.wav'],husband:audioFiles['./assets/audio/husband.wav']}
 
 class Kitchen extends Phaser.Scene {
   private session!:ReturnType<typeof controller>
   private surface!:Phaser.Textures.CanvasTexture
-  preload(){this.load.image('props',new URL('./assets/props.png',import.meta.url).href);this.load.image('sheet',new URL('./assets/kitchen.png',import.meta.url).href)}
+  preload(){
+    this.load.image('hero',new URL('./assets/hero.png',import.meta.url).href)
+    this.load.image('husband',new URL('./assets/husband.png',import.meta.url).href)
+    this.load.image('pursuit',new URL('./assets/pursuit.png',import.meta.url).href)
+    this.load.image('props',new URL('./assets/props.png',import.meta.url).href);this.load.image('sheet',new URL('./assets/kitchen.png',import.meta.url).href)}
   create(){
     const map=level.map
     const size=map.tilewidth
@@ -16,8 +24,8 @@ class Kitchen extends Phaser.Scene {
     })
     this.surface=this.textures.createCanvas('kitchen',1440,810)!
     this.add.image(0,0,'kitchen').setOrigin(0)
-    this.session=controller(this.surface.canvas,this.textures.get('sheet').getSourceImage() as HTMLImageElement,this.textures.get("props").getSourceImage() as HTMLImageElement,(x,y,r)=>
-      this.physics.overlapRect(x-r,y-r,2*r,2*r,false,true).length>0,this.game.canvas)
+    this.session=controller(this.surface.canvas,['sheet','props','hero','husband','pursuit'].map(key=>this.textures.get(key).getSourceImage() as HTMLImageElement),(x,y,r)=>
+      this.physics.overlapRect(x-r,y-r,2*r,2*r,false,true).length>0,this.game.canvas,audioAssets)
     this.events.once('shutdown',()=>this.session.destroy())
   }
   update(_time:number,delta:number){
