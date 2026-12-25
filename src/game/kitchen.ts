@@ -1,15 +1,16 @@
-import {level} from './config'
+import {level,portrait} from './config'
 import type {Sheet} from './atlas'
 import {paint,plum,cream} from './paint'
 export type SceneryLayer={depth:number,top:number,canvas:HTMLCanvasElement}
 export function backdrop(sheet:Sheet){
  const canvas=document.createElement('canvas')
- canvas.width=1440;canvas.height=624
+ const {width,height}=level.map
+ canvas.width=width*48;canvas.height=height*48
  const ctx=canvas.getContext('2d')!
  ctx.scale(3,3)
  const {box}=paint(ctx,sheet)
  const cells=level.map.layers[0].data
- for(let j=0;j<20;j++)for(let i=0;i<40;i++){
+ for(let j=0;j<height*16/11;j++)for(let i=0;i<width*16/12;i++){
    const x=i*12,y=j*11
    box(x,y,12,11,(i+j)%2?'#ffdda9':'#f1ae82')
    box(x,y,12,.45,'#ad615750');box(x,y,.4,11,'#ad615747')
@@ -27,7 +28,7 @@ export function backdrop(sheet:Sheet){
    let strip=strips.get(depth)
    if(!strip){
      const surface=document.createElement('canvas')
-     surface.width=1440;surface.height=216
+     surface.width=canvas.width;surface.height=216
      strip={depth,top:depth-64,canvas:surface}
      strips.set(depth,strip)
    }
@@ -36,16 +37,16 @@ export function backdrop(sheet:Sheet){
    return paint(context,sheet)
  }
  // Draw countertop blocks directly from the collision tiles.
- for(let j=0;j<13;j++){
+ for(let j=0;j<height;j++){
    let i=0
-   while(i<30){
-     if(!cells[j*30+i]){i++;continue}
+   while(i<width){
+     if(!cells[j*width+i]){i++;continue}
      const begin=i
-     while(i<30&&cells[j*30+i])i++
+     while(i<width&&cells[j*width+i])i++
      const x=begin*16,y=j*16,w=(i-begin)*16
      const {box,sprite}=layer(y+16)
      box(x,y+3,w,16,'#9b53535c')
-     if(w===16&&(cells[(j-1)*30+begin]||cells[(j+1)*30+begin])){
+     if(w===16&&(cells[(j-1)*width+begin]||cells[(j+1)*width+begin])){
        box(x,y-1,16,17,plum);box(x+1,y,14,15.4,'#1c8577')
        box(x+1,y,12.7,14,'#41bf9e');box(x+1,y,1,14,'#adf5be');box(x+1,y,13,.7,'#cef7be')
      }else{
@@ -61,6 +62,25 @@ export function backdrop(sheet:Sheet){
  const place=(name:string,x:number,bottom:number,width:number,height?:number,depth=bottom)=>{
    layer(depth).sprite(name,x,bottom,width,height)
  }
+ if(portrait){
+   for(const x of [44,120,196])place('window',x,20,45,24)
+   place('stove',120,64,32,28)
+   place('pot',120,40,16,undefined,64)
+   place('flowers',90,48,13,undefined,64)
+   place('jar',147,48,10,undefined,64)
+   place('sink',48,128,32,24)
+   place('vine',19,134,15,undefined,128)
+   place('mixer',188,113,20,undefined,128)
+   place('dishes',212,112,14,undefined,128)
+   place('plant',56,160,14,undefined,176)
+   place('cake',184,160,19,undefined,176)
+   place('apples',84,224,17,undefined,240)
+   place('bread',151,224,18,undefined,240)
+   place('oven',104,240,16,18)
+   place('fridge',24,288,23,39)
+   place('sink',120,288,32,24)
+   place('flowers',213,272,14,undefined,288)
+ }else{
  for(const x of [62,240,405])place('window',x,20,47,24)
  place('fridge',120,94,20,36,97)
  for(const [i,j] of [[3,2],[10,4],[19,6],[7,8],[18,10]])place('sink',i*16+16,j*16+16,32,24)
@@ -79,6 +99,7 @@ export function backdrop(sheet:Sheet){
    ['pot',108,192,17],['plant',167,192,11],['jar',319,192,10],['cake',363,192,18],['jar',434,192,9]
  ]
  for(const [name,x,y,width] of props)place(name,x,y,width,undefined,y+16)
+ }
  return {floor:canvas,layers:[...strips.values()].sort((a,b)=>a.depth-b.depth)}
 }
 

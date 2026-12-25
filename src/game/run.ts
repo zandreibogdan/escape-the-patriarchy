@@ -1,4 +1,4 @@
-import {level,rules,projectileTypes,pressureStages,pursuitRules,handRules,spillRules,attackRules,type ProjectileKind} from './config'
+import {portrait,pantry,level,rules,projectileTypes,pressureStages,pursuitRules,handRules,spillRules,attackRules,type ProjectileKind} from './config'
 import {Pursuit} from './pursuit'
 import {Dialogue,pickupDialogue,chaseDialogue,attackDialogue} from './dialogue'
 import {AttackPattern,anticipateTarget} from './attacks'
@@ -78,6 +78,9 @@ class Player {
   }
 }
 export class Run {
+  pantryOpen=!portrait
+  get inReach(){return distance(this.player.pos,pantry)<=pantry.reach}
+  get powered(){return this.found.has('book')&&this.found.has('diploma')}
   player=new Player()
   time=0
   next=rules.firstThrow
@@ -123,11 +126,18 @@ export class Run {
     this.time+=rules.step
     if(t>=p.dash.until&&(dx||dy))p.face=direction(dx,dy)
     if(dash)p.dash.activate(t)
-    if(wave&&p.wave.activate(t))p.origin={...a}
+    if(wave&&p.wave.activate(t)){
+      p.origin={...a}
+      if(!this.pantryOpen&&this.powered&&this.inReach){
+        this.pantryOpen=true
+        this.stun(t,rules.stun)
+      }
+    }
     const speed=rules.speed*rules.step*(t<p.dash.until?rules.dashSpeed:dx||dy?1:0)
     const prevX=a.x,prevY=a.y
     // Resolve axes individually for wall sliding. Even a dash advances under two pixels per tick.
     const clear=(x:number,y:number)=>!wall(x,y,rules.halfBody)&&
+      (this.pantryOpen||x+rules.halfBody<=pantry.left||x-rules.halfBody>=pantry.right||y+rules.halfBody<=pantry.top||y-rules.halfBody>=pantry.bottom)&&
       (Math.abs(x-chair.x)>=13||Math.abs(y-chair.y)>=13)&&
       (this.open||Math.abs(x-door.x)>=12||Math.abs(y-door.y)>=12)
     const x=a.x+p.face.x*speed,y=a.y+p.face.y*speed
@@ -151,7 +161,7 @@ export class Run {
       // Shorten the recovery only, never interrupt a visible warning or a stun.
       if(!this.aimTarget&&!this.attacks.followup&&t>=this.stunned&&t>=this.attacks.recoveryUntil)this.next=Math.max(t+rules.warning,Math.min(this.next,t+this.pressure.interval))
     }
-    const spill=interact&&this.nearbySpill
+    const spill=(interact||portrait)&&this.nearbySpill
     if(spill){spill.used=true;spill.until=t+spillRules.duration}
     if(this.open&&distance(door,a)<11){this.state='victory';return}
     const enemy=this.pursuit

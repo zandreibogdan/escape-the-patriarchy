@@ -1,12 +1,13 @@
 import { Run,blocked,validate } from './run'
 import {touchControls} from './touch'
-import { rules } from './config'
+import {roomControls} from './roomControls'
+import { rules,portrait } from './config'
 import { renderer } from './art'
 import {KitchenAudio,audioSnapshot,audioCues,type AudioAssets} from './audio'
 import {audioSettings} from './audioSettings'
 export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wall=blocked,view=canvas,assets:AudioAssets={}){
   validate()
-  let game=new Run(),paused=false,lag=0,ending=0
+  let started=!portrait,game=new Run(),paused=false,lag=0,ending=0
   const keys=new Set<string>(),pressed=new Set<string>()
   const ctx=canvas.getContext('2d')!
   const draw=renderer(ctx,images)
@@ -15,6 +16,7 @@ export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wa
   const settings=audioSettings(sound,()=>{paused=wasPaused;view.focus();sound.setActive(!paused&&game.state==='playing')})
   const reset=()=>{
     touch.clear()
+    started=!portrait
     game=new Run()
     paused=false
     lag=0
@@ -36,10 +38,11 @@ export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wa
     if(code==='KeyM'){sound.toggle();return}
     if(code==='KeyR'||(code==='Escape'&&game.state!=='playing')){reset();return}
     if(code==='Escape'){paused=!paused;touch.clear();pressed.clear();return}
+    started=true
     keys.add(code)
     if(!paused)pressed.add(code)
   }
-  const touch=touchControls(action,()=>sound.unlock())
+  const touch=portrait?roomControls(action,()=>{started=true;sound.unlock()}):touchControls(action,()=>sound.unlock())
   const keyup=(e:KeyboardEvent)=>keys.delete(e.code)
   const blur=()=>{
     touch.clear()
@@ -63,7 +66,7 @@ export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wa
   return {
     frame(ms:number){
       sound.setActive(!paused&&game.state==='playing')
-      if(!paused&&game.state==='playing'){
+      if(started&&!paused&&game.state==='playing'){
         lag+=Math.min(ms,100)/1000
         while(lag>=rules.step){
           const before=audioSnapshot(game)
@@ -82,6 +85,7 @@ export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wa
       draw(game,paused&&!settings.open,ending,sound.muted,touch.enabled)
       touch.sync(game,paused)
       view.dataset.state=paused?'paused':game.state
+      if(portrait)view.dataset.pantry=String(game.pantryOpen)
       view.dataset.x=String(game.player.pos.x)
       view.dataset.y=String(game.player.pos.y)
       view.dataset.count=String(game.found.size)
@@ -105,3 +109,4 @@ export function controller(canvas:HTMLCanvasElement,images:HTMLImageElement[],wa
     }
   }
 }
+

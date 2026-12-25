@@ -1,5 +1,5 @@
 import {chair,door,items,Run,solid,handAnchor} from './run'
-import {rules,projectileTypes,pursuitRules,handRules,spillRules} from './config'
+import {portrait,pantry,rules,projectileTypes,pursuitRules,handRules,spillRules} from './config'
 import {heroinePose,husbandPose,plateVisual,pursuingPose} from './animation'
 import {prepareSheet,propsList,heroineFrames,husbandFrames,pursuitFrames,householdProjectiles,emptyWindup} from './atlas'
 import {paint,plum,gold,cream} from './paint'
@@ -69,11 +69,15 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
  }
  return function draw(g:Run,paused:boolean,ending:number,muted=false,touch=false){
    const t=g.time,p=g.player,a=p.pos
+   const w=portrait?240:480,h=portrait?336:208
+   if(portrait)c.drawImage(bg.floor,0,0,w,h)
+   else{
    box(0,0,480,270,plum);c.drawImage(bg.floor,0,31,480,208)
-   c.save();c.translate(0,31)
-   c.beginPath();c.rect(0,0,480,208);c.clip()
+   }
+   c.save();if(!portrait)c.translate(0,31)
+   c.beginPath();c.rect(0,0,w,h);c.clip()
    const queue:{depth:number,draw:()=>void}[]=bg.layers.map(layer=>({
-     depth:layer.depth,draw:()=>c.drawImage(layer.canvas,0,layer.top,480,72)
+     depth:layer.depth,draw:()=>c.drawImage(layer.canvas,0,layer.top,w,72)
    }))
    const at=(depth:number,draw:()=>void)=>queue.push({depth,draw})
    if(g.open)for(const spill of g.spills){
@@ -105,7 +109,19 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
      const hand=handAnchor(g.pursuit.pos,g.throwLeft,g.pursuit.phase==='chasing'),kind=projectileTypes[g.attackKind]
      c.save();c.imageSmoothingEnabled=g.attackKind==='plate';sprite(g.attackKind,hand.x,hand.y-hand.lift+kind.height/2,kind.width,kind.height);c.restore()
    }
+   if(!g.pantryOpen)at(pantry.bottom,()=>{
+     box(96,111,48,17,plum)
+     for(let i=0;i<6;i++)box(98+i*8,112,5,14,'#bd4450')
+     box(96,115,48,3,cream)
+     if(g.found.has('diploma')){
+       frame(106,110,28,17)
+       if(g.powered)label('NO!',120,115,1,gold);else sprite('book',120,125,11,13)
+       if(g.powered)sparkle(139,118,4)
+     }else sprite('diploma',120,126,14,13)
+   })
    at(door.y+9,()=>{
+   c.save()
+   if(portrait)c.translate(0,door.y-24)
    if(g.open){
      box(door.x-11,1,22,32,plum);box(door.x-9,3,18,28,'#5bdbb3')
      box(door.x-8,10,16,21,'#fff6bb')
@@ -113,6 +129,7 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
    const unlock=reduced?1:Math.min(1,(1-g.flash+t)*2.5)
      if(unlock<1)sprite('exit',door.x-10*unlock,33,21*(1-unlock),32)
    }else sprite('exit',door.x,33,21,32)
+   c.restore()
    })
    for(const [k,i] of items.entries()){
      if(g.found.has(i.id)){
@@ -200,7 +217,7 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
    for(const s of g.shots)if(s.active&&!solid(s.x,s.y))at(s.y+5,()=>shadow(s.x,s.y+5,12))
    for(const entry of queue.sort((a,b)=>a.depth-b.depth))entry.draw()
    drawHeld()
-   if(g.nearbySpill){
+   if(!portrait&&g.nearbySpill){
      const s=g.nearbySpill,top=s.y<45?s.y+8:s.y-43
      frame(s.x-31,top,62,14)
      label(touch?'TAP TIP':'E TO SPILL',s.x,top+4,.85,gold)
@@ -224,7 +241,17 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
      const top=Math.max(2,a.y-47)
      label('NO!',a.x+1,top+1,2.4,plum);label('NO!',a.x,top,2.4,'#fc2336')
    }
-   c.restore();hud(g,muted,touch)
+   c.restore()
+   if(portrait){
+     if(paused||g.state!=='playing'){
+       box(0,0,w,h,'#32193294');frame(20,134,200,68)
+       if(!paused)sprite(pose.name,120,134,36,43)
+       label(paused?'PAUSED':g.state==='victory'?'YOU ESCAPED!':'OUT OF HEARTS',120,150,1.9,gold)
+       label(paused?'TAP TO RESUME':'TAP TO RETRY',120,178,1.15)
+     }
+     return
+   }
+   hud(g,muted,touch)
    if(paused||g.state!=='playing'){
      box(0,28,480,214,'#32193294');frame(105,96,270,78)
      if(!paused){
@@ -238,5 +265,6 @@ export function renderer(c:CanvasRenderingContext2D,[image,props,hero,man,chase]
    }
  }
 }
+
 
 

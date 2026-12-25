@@ -1,5 +1,12 @@
 import rawMap from './kitchen.json'
-export const level = {
+import tallMap from './portrait.json'
+export const portrait=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-portrait')
+export const pantry={x:120,y:136,left:96,right:144,top:112,bottom:128,reach:26}
+export const level = portrait?{
+  id:'portrait',map:tallMap,spawn:[4,18],chair:[7,11],door:[7,19],
+  items:[{id:'diploma',at:[2,12]},{id:'book',at:[12,12]},{id:'keys',at:[2,3]}],
+  spills:[{id:'soap',at:[7,9]}]
+}:{
   id: '04-01', map:rawMap, spawn: [2,7], chair: [15,7], door: [28,1],
   items: [{id:'diploma',at:[2,1]}, {id:'book',at:[13,11]}, {id:'keys',at:[28,11]}],
   spills:[{id:'flour',at:[26,7]},{id:'sugar',at:[9,1]}]

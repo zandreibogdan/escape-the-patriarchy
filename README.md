@@ -43,3 +43,6 @@ After the first pickup, occasional lead attacks aim ahead of actual movement, wi
 
 ## Mobile play and visibility
 Open Play.html or run npm run dev. Touch devices use a draggable eight-way stick and separate Dash, NO!, Pause, Sound and contextual Tip buttons. Tap the board to resume or retry. Landscape gives the largest view of this wide room. In portrait the complete room stays visible above the controls. Both spill bottles appear when the third item opens the exit. Look for a gold arrow and press E or tap Tip nearby. The blue pool slows pursuit for up to 12 seconds. Keyboard controls and warning timings are unchanged.
+
+## Portrait experiment
+Open Portrait-Play.html directly or use npm run dev and visit /Portrait.html. The regular / and Play.html still run the original kitchen. npm run build produces both browser entries. npm run build:portrait regenerates the portrait offline file. See docs/PORTRAIT_SPEC.md. Drag anywhere in the room to steer, release to stop, tap NO! to reflect and use the switch, and tap Dash to evade. WASD/arrows, Space, Q, Escape, V and R also work.

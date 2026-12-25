@@ -1,11 +1,12 @@
 /// <reference types="vite/client" />
 import Phaser from 'phaser'
 import { controller } from './game/controller'
-import { level } from './game/config'
+import { level,portrait } from './game/config'
 import type {AudioAssets} from './game/audio'
 const audioFiles=import.meta.glob<string>('./assets/audio/*.wav',{eager:true,query:'?url',import:'default'})
 const audioAssets:AudioAssets={music:audioFiles['./assets/audio/music.wav'],hero:audioFiles['./assets/audio/hero.wav'],husband:audioFiles['./assets/audio/husband.wav']}
 
+const width=portrait?720:1440,height=portrait?1008:810
 class Kitchen extends Phaser.Scene {
   private session!:ReturnType<typeof controller>
   private surface!:Phaser.Textures.CanvasTexture
@@ -22,7 +23,7 @@ class Kitchen extends Phaser.Scene {
       const x=(i%map.width+.5)*size,y=(Math.floor(i/map.width)+.5)*size
       this.physics.add.existing(this.add.zone(x,y,size,size),true)
     })
-    this.surface=this.textures.createCanvas('kitchen',1440,810)!
+    this.surface=this.textures.createCanvas('kitchen',width,height)!
     this.add.image(0,0,'kitchen').setOrigin(0)
     this.session=controller(this.surface.canvas,['sheet','props','hero','husband','pursuit'].map(key=>this.textures.get(key).getSourceImage() as HTMLImageElement),(x,y,r)=>
       this.physics.overlapRect(x-r,y-r,2*r,2*r,false,true).length>0,this.game.canvas,audioAssets)
@@ -34,7 +35,7 @@ class Kitchen extends Phaser.Scene {
   }
 }
 new Phaser.Game({
-  type:Phaser.CANVAS, parent:'game', width:1440,height:810,pixelArt:true,roundPixels:true,
+  type:Phaser.CANVAS, parent:'game', width,height,pixelArt:true,roundPixels:true,
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   physics:{default:'arcade'},scene:Kitchen,audio:{noAudio:true}
 })

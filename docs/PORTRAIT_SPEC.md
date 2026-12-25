@@ -1,0 +1,3 @@
+# Portrait experiment — The Last Word
+
+Keep the original kitchen playable. Test a single 15 by 21 tile room, with the whole room visible, drag steering and a thumb-sized NO! button. The diploma reveals the pantry switch. The passbook powers it. Collect both in either order, then shout near the switch to retract the pantry barrier. Take the keys and race back to the bottom exit. Keep throws, reflection, pursuit, optional dash and three hearts. Wait for the first input before starting the clock. Compare legibility, ease of steering, puzzle clarity and enjoyment with the original on the same phone.

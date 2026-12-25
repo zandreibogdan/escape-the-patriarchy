@@ -10,6 +10,7 @@
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
     "format": "prettier --write src tests",
+    "build:portrait": "node scripts/offline.mjs --portrait",
     "build:offline": "node scripts/offline.mjs",
     "test:offline": "node scripts/offline.mjs --test",
     "test:chrome": "node scripts/browser.cjs"
