@@ -2,7 +2,7 @@ name: Publish game to Pages
 
 on:
   push:
-    branches: [master]
+    branches: [master, experiment/portrait-action-puzzle]
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +20,10 @@ jobs:
         with:
           node-version: 24
       - run: npm run test:offline && npm run build:offline
-      - run: mkdir site && cp Play.html site/index.html
+      - run: |
+          mkdir site
+          cp Play.html site/kitchen.html
+          if [ -f Portrait-Play.html ]; then cp Portrait-Play.html site/index.html; else cp Play.html site/index.html; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
