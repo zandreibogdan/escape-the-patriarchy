@@ -1,0 +1,32 @@
+import Phaser from 'phaser'
+import { controller } from './game/controller'
+import { level } from './game/config'
+
+class Kitchen extends Phaser.Scene {
+  private session!:ReturnType<typeof controller>
+  private surface!:Phaser.Textures.CanvasTexture
+  preload(){this.load.image('props',new URL('./assets/props.png',import.meta.url).href);this.load.image('sheet',new URL('./assets/kitchen.png',import.meta.url).href)}
+  create(){
+    const map=level.map
+    const size=map.tilewidth
+    map.layers[0].data.forEach((v,i)=>{
+      if(!v)return
+      const x=(i%map.width+.5)*size,y=(Math.floor(i/map.width)+.5)*size
+      this.physics.add.existing(this.add.zone(x,y,size,size),true)
+    })
+    this.surface=this.textures.createCanvas('kitchen',1440,810)!
+    this.add.image(0,0,'kitchen').setOrigin(0)
+    this.session=controller(this.surface.canvas,this.textures.get('sheet').getSourceImage() as HTMLImageElement,this.textures.get("props").getSourceImage() as HTMLImageElement,(x,y,r)=>
+      this.physics.overlapRect(x-r,y-r,2*r,2*r,false,true).length>0,this.game.canvas)
+    this.events.once('shutdown',()=>this.session.destroy())
+  }
+  update(_time:number,delta:number){
+    this.session.frame(delta)
+    this.surface.refresh()
+  }
+}
+new Phaser.Game({
+  type:Phaser.CANVAS, parent:'game', width:1440,height:810,pixelArt:true,roundPixels:true,
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  physics:{default:'arcade'},scene:Kitchen,audio:{noAudio:true}
+})
